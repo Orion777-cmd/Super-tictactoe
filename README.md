@@ -1,27 +1,47 @@
-# React + TypeScript + Vite
+# Super Tic-Tac-Toe
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Real-time multiplayer **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next.
 
-Currently, two official plugins are available:
+**[▶ Play it live](https://super-tictactoe-nine.vercel.app)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+<!-- TODO: add a screenshot or GIF of a game in progress -->
+<!-- ![Gameplay](docs/gameplay.gif) -->
 
-## Expanding the ESLint configuration
+## Features
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+- **Online multiplayer:** create a room, share the code, and play in real time
+- **In-game chat** between players
+- **Achievements, game history, and a leaderboard**
+- **Turn timeouts and rematches**
+- **Connection status and error recovery** for dropped connections
+- **Interactive tutorial** for first-time players
+- Avatars (DiceBear), switchable themes, and background music
 
-- Configure the top-level `parserOptions` property like this:
+## Tech stack
 
-```js
-   parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-   },
+- **Frontend:** React 18, TypeScript, Vite, React Router, Tailwind CSS
+- **Backend:** Supabase (auth, Postgres, realtime subscriptions)
+- **Hosting:** Vercel
+
+## Running locally
+
+```bash
+git clone https://github.com/Orion777-cmd/Super-tictactoe.git
+cd Super-tictactoe
+npm install
+cp .env.example .env   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+npm run dev
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+Apply the SQL migrations in `supabase/migrations/` to your Supabase project before starting a game.
+
+## Project structure
+
+```
+src/
+├── components/   # UI pieces: board, cells, chat, tutorial, notifications
+├── pages/        # Home, dashboard, create/join room, game, leaderboard, achievements
+├── hooks/        # Game state, chat, timeouts, connection status, achievements
+├── supabase/     # Supabase client and game API
+└── util(s)/      # Winner detection and move validation
+```
