@@ -265,3 +265,50 @@ func TestSecondConnectionDoesNotKickFirst(t *testing.T) {
 		t.Fatal("X shown as disconnected while a tab is still open")
 	}
 }
+
+func TestStatsCountGamesAndResults(t *testing.T) {
+	m := NewManager(Config{})
+	tk, _ := m.Create(Bot, bot.Hard, "Ann")
+	r, _ := m.Get(tk.RoomID)
+	x := connect(t, m, tk)
+
+	r.mu.Lock()
+	r.state.Forfeit(game.O) // the bot (O) loses
+	r.afterMoveLocked()
+	r.mu.Unlock()
+
+	if err := r.Rematch(x); err != nil { // bot rooms rematch immediately
+		t.Fatal(err)
+	}
+
+	host, _ := m.Create(PvP, "", "Cat")
+	_, _ = m.Join(host.RoomID, "Dan")
+
+	s := m.Stats()
+	if s.GamesStarted != 3 {
+		t.Errorf("GamesStarted = %d, want 3 (bot game, its rematch, PvP game)", s.GamesStarted)
+	}
+	if s.PvPGames != 1 {
+		t.Errorf("PvPGames = %d, want 1", s.PvPGames)
+	}
+	if got := s.VsBot[bot.Hard]; got.HumanWins != 1 || got.BotWins != 0 {
+		t.Errorf("vs hard = %+v, want one human win", got)
+	}
+	if s.GamesFinished != 1 {
+		t.Errorf("GamesFinished = %d, want 1", s.GamesFinished)
+	}
+}
+
+func TestStatsCountResultOnce(t *testing.T) {
+	m := NewManager(Config{})
+	tk, _ := m.Create(Bot, bot.Easy, "Ann")
+	r, _ := m.Get(tk.RoomID)
+	r.mu.Lock()
+	r.state.Forfeit(game.X)
+	r.afterMoveLocked()
+	r.afterMoveLocked() // e.g. a later broadcast for the same finished game
+	r.mu.Unlock()
+	if got := m.Stats().VsBot[bot.Easy]; got.BotWins != 1 {
+		t.Fatalf("vs easy = %+v, want exactly one bot win", got)
+	}
+}

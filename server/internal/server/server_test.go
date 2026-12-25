@@ -197,3 +197,29 @@ func TestCORS(t *testing.T) {
 		}
 	}
 }
+
+func TestStatsEndpoint(t *testing.T) {
+	ts := newTestServer(t)
+	post(t, ts.URL+"/api/rooms", `{"mode":"bot","difficulty":"easy"}`, http.StatusCreated)
+	resp, err := http.Get(ts.URL + "/api/stats")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var s struct {
+		GamesStarted int `json:"gamesStarted"`
+		RoomsOpen    int `json:"roomsOpen"`
+		VsBot        map[string]struct {
+			HumanWins int `json:"humanWins"`
+		} `json:"vsBot"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&s); err != nil {
+		t.Fatal(err)
+	}
+	if s.GamesStarted != 1 || s.RoomsOpen != 1 {
+		t.Fatalf("stats = %+v, want 1 game started and 1 room open", s)
+	}
+	if _, ok := s.VsBot["hard"]; !ok {
+		t.Fatal("vsBot is missing the hard difficulty")
+	}
+}

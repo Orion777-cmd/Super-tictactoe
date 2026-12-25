@@ -38,13 +38,14 @@ type Manager struct {
 	cfg   Config
 	mu    sync.Mutex
 	rooms map[string]*Room
+	stats *Stats
 }
 
 func NewManager(cfg Config) *Manager {
 	if cfg.MaxRooms <= 0 {
 		cfg.MaxRooms = 10_000
 	}
-	return &Manager{cfg: cfg, rooms: make(map[string]*Room)}
+	return &Manager{cfg: cfg, rooms: make(map[string]*Room), stats: newStats()}
 }
 
 // Create opens a room and seats the host as X.
@@ -72,7 +73,7 @@ func (m *Manager) Create(mode Mode, d bot.Difficulty, name string) (Ticket, erro
 			break
 		}
 	}
-	r := newRoom(id, mode, d, m.cfg.TurnTimeout)
+	r := newRoom(id, mode, d, m.cfg.TurnTimeout, m.stats)
 	m.rooms[id] = r
 	m.mu.Unlock()
 
@@ -110,6 +111,9 @@ func (m *Manager) Get(id string) (*Room, error) {
 	}
 	return r, nil
 }
+
+// Stats returns game statistics since the server started.
+func (m *Manager) Stats() StatsSnapshot { return m.stats.Snapshot() }
 
 // Count returns the number of open rooms.
 func (m *Manager) Count() int {
