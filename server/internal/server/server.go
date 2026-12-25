@@ -4,6 +4,7 @@
 //	POST /api/rooms/{id}/join  join a room        {"name":"Ben"}
 //	GET  /api/rooms/{id}       room summary
 //	GET  /ws?room={id}&token=  live connection (no token: spectate)
+//	GET  /api/stats            game statistics since the server started
 //	GET  /healthz              liveness probe
 package server
 
@@ -51,6 +52,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/rooms/{id}/join", s.joinRoom)
 	mux.HandleFunc("GET /api/rooms/{id}", s.getRoom)
 	mux.HandleFunc("GET /ws", s.serveWS)
+	mux.HandleFunc("GET /api/stats", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, struct {
+			room.StatsSnapshot
+			RoomsOpen int `json:"roomsOpen"`
+		}{s.rooms.Stats(), s.rooms.Count()})
+	})
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "rooms": s.rooms.Count()})
 	})

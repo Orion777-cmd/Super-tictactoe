@@ -3,6 +3,15 @@ import { Link } from "react-router-dom";
 import Shell from "../ui/Shell";
 import Board from "../ui/Board";
 import { DEMO_GAME } from "../ui/demoGame";
+import Tutorial from "../ui/Tutorial";
+import {
+  Architecture,
+  FeatureGrid,
+  LiveStrip,
+  MctsSteps,
+  Opponents,
+} from "../ui/HomeSections";
+import { useServerStats } from "../ui/useServerStats";
 import { BoardResult, GameView, Mark } from "../types/protocol";
 import "./home.css";
 
@@ -28,26 +37,9 @@ function demoView(n: number): GameView {
   };
 }
 
-const RULES = [
-  {
-    n: "01",
-    title: "Nine boards, one game",
-    body: "The board is a 3×3 grid of tic-tac-toe boards. Win a small board to capture it.",
-  },
-  {
-    n: "02",
-    title: "Your move sends them",
-    body: "The cell you play decides which board your opponent must play in next.",
-  },
-  {
-    n: "03",
-    title: "Three in a row wins",
-    body: "Capture three boards in a line. Sent to a captured board? Play anywhere.",
-  },
-];
-
 const Home = () => {
   const [n, setN] = useState(0);
+  const { stats, checked } = useServerStats();
 
   useEffect(() => {
     const done = n >= DEMO_GAME.length;
@@ -127,43 +119,83 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="rules">
-        <p className="eyebrow">Protocol</p>
-        <div className="rules-grid">
-          {RULES.map((r) => (
-            <article key={r.n} className="rule frame">
-              <span className="rule-n">{r.n}</span>
-              <h2>{r.title}</h2>
-              <p>{r.body}</p>
-            </article>
-          ))}
+      <LiveStrip stats={stats} checked={checked} />
+
+      <section className="block">
+        <Tutorial />
+      </section>
+
+      <section className="block">
+        <p className="eyebrow">Choose your opponent</p>
+        <h2 className="section-title">
+          Three minds. <span className="x">One algorithm.</span>
+        </h2>
+        <p className="section-sub">
+          Every difficulty runs the same Monte Carlo tree search. The only
+          difference is how many futures it gets to imagine before it moves.
+        </p>
+        <Opponents stats={stats} />
+      </section>
+
+      <section className="block">
+        <p className="eyebrow">Under the hood</p>
+        <h2 className="section-title">
+          How the machine <span className="x">thinks</span>
+        </h2>
+        <p className="section-sub">
+          The bot doesn&apos;t know any strategy. On every turn it repeats four
+          steps thousands of times, then plays the move it explored most.
+        </p>
+        <MctsSteps />
+
+        <div className="hood-split">
+          <div>
+            <h3 className="hood-title">One source of truth</h3>
+            <p className="section-sub">
+              Games run on a Go server, not in your browser. Every client keeps
+              a WebSocket open and the server pushes each new state the moment
+              a move lands, so both players and every spectator always see the
+              same board.
+            </p>
+            <ul className="hood-list">
+              <li>
+                <span className="x">Go</span> game server, one goroutine
+                per WebSocket connection
+              </li>
+              <li>
+                <span className="x">React + TypeScript</span> client with
+                auto-reconnect
+              </li>
+              <li>
+                <span className="x">Tested</span>: rules, bot strength, rooms,
+                and full games over real sockets
+              </li>
+            </ul>
+          </div>
+          <Architecture />
         </div>
       </section>
 
-      <section className="specs">
-        <p className="eyebrow">System</p>
-        <div className="specs-grid">
-          <div>
-            <h3>Server-authoritative</h3>
-            <p>
-              A Go server checks every move against the rules. Your browser
-              only sends intent, so nobody can cheat.
-            </p>
-          </div>
-          <div>
-            <h3>Real-time</h3>
-            <p>
-              WebSockets push every move instantly. Drop your connection and
-              you&apos;re back in your seat when it returns.
-            </p>
-          </div>
-          <div>
-            <h3>Spectate anything</h3>
-            <p>
-              Share the room link and anyone can watch live. Chat and rematches
-              are built in.
-            </p>
-          </div>
+      <section className="block">
+        <p className="eyebrow">Features</p>
+        <h2 className="section-title">Built to be played</h2>
+        <FeatureGrid />
+      </section>
+
+      <section className="cta frame">
+        <div>
+          <p className="eyebrow">Ready</p>
+          <h2 className="cta-title">
+            The machine is <span className="x">waiting</span>.
+          </h2>
+        </div>
+        <div className="cta-actions">
+          <Link to="/create-room?mode=bot" className="btn btn-primary">
+            ▶ Play the machine
+          </Link>
+          <Link to="/create-room" className="btn">
+            ⇄ Challenge a friend
+          </Link>
         </div>
       </section>
     </Shell>

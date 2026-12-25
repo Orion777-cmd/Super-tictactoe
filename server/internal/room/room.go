@@ -83,9 +83,11 @@ type Room struct {
 	lastActive  time.Time
 	rng         *rand.Rand
 	closed      bool
+	stats       *Stats
+	recorded    bool // this game's result has been counted in stats
 }
 
-func newRoom(id string, mode Mode, d bot.Difficulty, turnTimeout time.Duration) *Room {
+func newRoom(id string, mode Mode, d bot.Difficulty, turnTimeout time.Duration, stats *Stats) *Room {
 	r := &Room{
 		ID:          id,
 		Mode:        mode,
@@ -95,9 +97,11 @@ func newRoom(id string, mode Mode, d bot.Difficulty, turnTimeout time.Duration) 
 		turnTimeout: turnTimeout,
 		lastActive:  time.Now(),
 		rng:         rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		stats:       stats,
 	}
 	if mode == Bot {
 		r.seats[game.O] = seat{name: "Bot (" + string(d) + ")", isBot: true}
+		stats.gameStarted(Bot)
 	}
 	return r
 }
@@ -121,6 +125,7 @@ func (r *Room) sit(p game.Player, name, token string) {
 	r.seats[p] = seat{token: token, name: cleanName(name, "Player "+p.String())}
 	r.touch()
 	if p == game.O {
+		r.stats.gameStarted(PvP)
 		r.resetTimerLocked() // both players are here: start the clock
 	}
 	r.broadcastLocked()
@@ -199,6 +204,7 @@ func (r *Room) Move(c *Client, m game.Move) error {
 	if err := r.state.Play(m); err != nil {
 		return err
 	}
+	r.stats.movePlayed()
 	r.afterMoveLocked()
 	return nil
 }
@@ -210,6 +216,7 @@ func (r *Room) afterMoveLocked() {
 	r.touch()
 	r.rematch = [3]bool{}
 	r.resetTimerLocked()
+	r.recordResultLocked()
 	if r.state.Result == game.Open && r.seats[r.state.Next].isBot {
 		go r.playBot(r.version, r.state)
 	}
@@ -235,6 +242,7 @@ func (r *Room) playBot(version int, s game.State) {
 	if err := r.state.Play(m); err != nil {
 		return
 	}
+	r.stats.movePlayed()
 	r.afterMoveLocked()
 }
 
@@ -320,8 +328,29 @@ func (r *Room) Rematch(c *Client) error {
 		}
 	}
 	r.state = game.New()
+	r.recorded = false
+	r.stats.gameStarted(r.Mode)
 	r.afterMoveLocked()
 	return nil
+}
+
+// recordResultLocked counts a finished game once.
+func (r *Room) recordResultLocked() {
+	if r.recorded || r.state.Result == game.Open {
+		return
+	}
+	r.recorded = true
+	var humanWon, botWon bool
+	switch r.state.Result {
+	case game.XWins, game.OWins:
+		winner := game.X
+		if r.state.Result == game.OWins {
+			winner = game.O
+		}
+		botWon = r.seats[winner].isBot
+		humanWon = !botWon
+	}
+	r.stats.gameFinished(r.Mode, r.Difficulty, humanWon, botWon)
 }
 
 // Close stops timers and disconnects everyone.

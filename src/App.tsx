@@ -10,6 +10,7 @@ import CreateRoom from "./pages/CreateRoom";
 import JoinRoom from "./pages/JoinRoom";
 import Game from "./pages/Game";
 import ErrorBoundary from "./ui/ErrorBoundary";
+import { Analytics } from "@vercel/analytics/react";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -28,6 +29,7 @@ function App() {
   return (
     <ErrorBoundary>
       <RouterProvider router={router} />
+      <Analytics />
     </ErrorBoundary>
   );
 }

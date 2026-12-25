@@ -41,6 +41,32 @@ export async function joinRoom(roomId: string, name: string): Promise<Ticket> {
   return ticket;
 }
 
+export interface BotRecord {
+  humanWins: number;
+  botWins: number;
+  draws: number;
+}
+
+export interface ServerStats {
+  since: string;
+  gamesStarted: number;
+  gamesFinished: number;
+  pvpGames: number;
+  movesPlayed: number;
+  roomsOpen: number;
+  vsBot: Record<Difficulty, BotRecord>;
+}
+
+// getStats returns game statistics, or null if the server can't be reached.
+export async function getStats(): Promise<ServerStats | null> {
+  try {
+    const res = await fetch(`${SERVER_URL}/api/stats`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 // roomExists reports whether the server knows the room. It returns true when
 // the server can't be reached, so the socket's reconnect loop handles that.
 export async function roomExists(roomId: string): Promise<boolean> {
