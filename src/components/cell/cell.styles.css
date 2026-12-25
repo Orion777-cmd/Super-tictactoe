@@ -148,3 +148,8 @@
     transform: scale(1);
   }
 }
+
+/* The most recent move, so players can see what the opponent just did. */
+.cell-container.last-move {
+  box-shadow: 0 0 0 2px var(--theme-turnIndicatorActive, crimson) inset;
+}

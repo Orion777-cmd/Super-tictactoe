@@ -1,72 +1,45 @@
 import Cell from "../cell/cell.component";
 import "./xo.styles.css";
-import { GridState } from "../../types/gridStateType";
+import { BoardResult, Mark } from "../../types/protocol";
 
 interface XOProps {
-  board: (GridState | null)[];
-  winner: GridState | "draw" | null;
+  cells: Mark[];
+  result: BoardResult;
   boardIndex: number;
-  turn: string; // User ID
-  gameStatus: string;
-  activeBoard: number;
-  currentPlayerTurn: string; // User ID
-  handleCellClick: (boardIdx: number, cellIdx: number) => void;
+  playable: boolean;
+  lastCell: number; // -1 if the last move wasn't on this board
+  onCellClick: (board: number, cell: number) => void;
 }
 
 const XO: React.FC<XOProps> = ({
-  board,
-  winner,
+  cells,
+  result,
   boardIndex,
-  turn,
-  gameStatus,
-  activeBoard,
-  currentPlayerTurn,
-  handleCellClick,
+  playable,
+  lastCell,
+  onCellClick,
 }) => {
-  const handleCellClickWrapper = (cellIdx: number) => {
-    handleCellClick(boardIndex, cellIdx);
-  };
-
-  const playable =
-    (gameStatus === "playing" || gameStatus === "waiting") &&
-    (activeBoard === -1 || activeBoard === boardIndex) &&
-    winner === null &&
-    currentPlayerTurn === turn;
-
-  // Debug logging
-  console.log(`[DEBUG] XO Board ${boardIndex} Playability:`, {
-    gameStatus,
-    activeBoard,
-    boardIndex,
-    winner,
-    currentPlayerTurn,
-    turn,
-    playable,
-    activeBoardCheck: activeBoard === -1 || activeBoard === boardIndex,
-  });
+  if (result !== "") {
+    return (
+      <div className="grid-container board-disable">
+        <div className={`winner-${result}`}></div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className={`grid-container ${
-        winner === null
-          ? playable
-            ? "board-active"
-            : "board-inactive"
-          : "board-disable"
-      }`}
+      className={`grid-container ${playable ? "board-active" : "board-inactive"}`}
     >
-      {winner != null ? (
-        <div className={`winner-${winner}`}></div>
-      ) : (
-        board.map((cell, index) => (
-          <Cell
-            key={index}
-            value={cell}
-            onClick={() => handleCellClickWrapper(index)}
-            disabled={!!cell || !playable}
-          />
-        ))
-      )}
+      {cells.map((cell, index) => (
+        <Cell
+          key={index}
+          value={cell}
+          isLast={index === lastCell}
+          onClick={() => onCellClick(boardIndex, index)}
+          disabled={cell !== "" || !playable}
+        />
+      ))}
     </div>
   );
 };

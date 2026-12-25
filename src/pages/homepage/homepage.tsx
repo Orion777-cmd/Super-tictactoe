@@ -1,94 +1,20 @@
 import "./homepage.styles.css";
-import MainLogo from "../../../public/mainLogo.svg";
-import {
-  FaRegUserCircle,
-  FaGamepad,
-  FaTrophy,
-  FaUsers,
-  FaSignOutAlt,
-  FaUserEdit,
-  FaChartLine,
-} from "react-icons/fa";
+import { FaGamepad, FaRobot, FaUsers, FaEye } from "react-icons/fa";
 import { Link } from "react-router-dom";
-import { useState } from "react";
-import { useAuth } from "../../state/authContext";
 import Button from "../../components/button/button.component";
 import ThemeButton from "../../components/themeButton/themeButton.component";
 import TutorialTrigger from "../../components/TutorialTrigger/TutorialTrigger";
 
 const HomePage = () => {
-  const { user, logout } = useAuth();
-  const [showProfile, setShowProfile] = useState(false);
-  const [newUsername, setNewUsername] = useState(user?.username || "");
-
-  const handleLogout = () => {
-    logout();
-    setShowProfile(false);
-  };
-
-  const handleUsernameUpdate = () => {
-    // TODO: Implement username update functionality
-    console.log("Update username to:", newUsername);
-    setShowProfile(false);
-  };
-
   return (
     <TutorialTrigger>
       <div className="homepage-container">
-        {/* Header with Profile and Theme */}
+        {/* Header */}
         <header className="homepage-header">
           <div className="header-content">
             <div className="logo-section">
-              <img src={MainLogo} alt="Main Logo" height={60} />
+              <img src="/mainLogo.svg" alt="Main Logo" height={60} />
               <h1 className="logo-title">Super Tic Tac Toe</h1>
-            </div>
-            <div className="header-actions">
-              {user ? (
-                <div className="profile-section">
-                  <button
-                    className="profile-btn"
-                    onClick={() => setShowProfile(!showProfile)}
-                  >
-                    <FaRegUserCircle size={24} />
-                    <span>{user.username}</span>
-                  </button>
-                  {showProfile && (
-                    <div className="profile-dropdown">
-                      <div className="profile-header">
-                        <FaUserEdit />
-                        <span>Profile Settings</span>
-                      </div>
-                      <div className="profile-content">
-                        <Link to="/dashboard" className="dashboard-link">
-                          <FaTrophy />
-                          Dashboard
-                        </Link>
-                        <div className="username-section">
-                          <label>Username:</label>
-                          <input
-                            type="text"
-                            value={newUsername}
-                            onChange={(e) => setNewUsername(e.target.value)}
-                            placeholder="Enter new username"
-                          />
-                          <button onClick={handleUsernameUpdate}>Update</button>
-                        </div>
-                        <button className="logout-btn" onClick={handleLogout}>
-                          <FaSignOutAlt />
-                          Logout
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Link to="/login-signup" className="login-link">
-                  <Button
-                    label="Login/Signup"
-                    onClick={() => console.log("clicked")}
-                  />
-                </Link>
-              )}
             </div>
           </div>
         </header>
@@ -98,21 +24,18 @@ const HomePage = () => {
           <div className="hero-content">
             <h1 className="hero-title">Welcome to Super Tic Tac Toe</h1>
             <p className="hero-subtitle">
-              The ultimate online two-player experience that puts a thrilling
-              twist on the classic game
+              Tic-tac-toe with a strategic twist. Play the computer right now,
+              or send a friend a link. No account needed.
             </p>
             <div className="hero-actions">
+              <Link to="/create-room?mode=bot" className="action-link">
+                <Button label="Play vs Computer" onClick={() => {}} />
+              </Link>
               <Link to="/create-room" className="action-link">
-                <Button
-                  label="Create Room"
-                  onClick={() => console.log("clicked")}
-                />
+                <Button label="Play a Friend" onClick={() => {}} />
               </Link>
               <Link to="/join-room" className="action-link">
-                <Button
-                  label="Join Room"
-                  onClick={() => console.log("clicked")}
-                />
+                <Button label="Join with Code" onClick={() => {}} />
               </Link>
             </div>
           </div>
@@ -126,32 +49,32 @@ const HomePage = () => {
               <FaGamepad className="feature-icon" />
               <h3>Strategic Gameplay</h3>
               <p>
-                Master the art of strategic thinking with our 9-grid system that
-                requires careful planning and foresight.
+                Nine boards in one. Every move decides where your opponent plays
+                next, so you have to think ahead.
+              </p>
+            </div>
+            <div className="feature-card">
+              <FaRobot className="feature-icon" />
+              <h3>Computer Opponent</h3>
+              <p>
+                Three difficulty levels powered by Monte Carlo tree search. The
+                hard bot looks thousands of games ahead.
               </p>
             </div>
             <div className="feature-card">
               <FaUsers className="feature-icon" />
-              <h3>Online Multiplayer</h3>
+              <h3>Real-time Multiplayer</h3>
               <p>
-                Play with friends or challenge players from around the world in
-                real-time matches.
+                Share a link and play live with chat and rematches. Refresh or
+                lose connection and you'll rejoin right where you left off.
               </p>
             </div>
             <div className="feature-card">
-              <FaTrophy className="feature-icon" />
-              <h3>Competitive Play</h3>
+              <FaEye className="feature-icon" />
+              <h3>Fair Play</h3>
               <p>
-                Track your wins, improve your skills, and climb the leaderboards
-                in competitive matches.
-              </p>
-            </div>
-            <div className="feature-card">
-              <FaChartLine className="feature-icon" />
-              <h3>Leaderboards</h3>
-              <p>
-                View rankings, track your progress, and compete with players
-                worldwide in our comprehensive leaderboard system.
+                The game server checks every move, so nobody can cheat. Anyone
+                with the link can watch.
               </p>
             </div>
           </div>
@@ -192,23 +115,17 @@ const HomePage = () => {
           <h2 className="section-title">Game Modes</h2>
           <div className="modes-grid">
             <div className="mode-card">
-              <h3>Quick Match</h3>
-              <p>Jump into a fast-paced game with random opponents</p>
-              <Link to="/join-room" className="mode-link">
-                <Button
-                  label="Play Now"
-                  onClick={() => console.log("clicked")}
-                />
+              <h3>vs Computer</h3>
+              <p>Start instantly against an easy, medium or hard bot</p>
+              <Link to="/create-room?mode=bot" className="mode-link">
+                <Button label="Play Now" onClick={() => {}} />
               </Link>
             </div>
             <div className="mode-card">
               <h3>Private Room</h3>
-              <p>Create a private room to play with friends</p>
+              <p>Create a room and send the link to a friend</p>
               <Link to="/create-room" className="mode-link">
-                <Button
-                  label="Create Room"
-                  onClick={() => console.log("clicked")}
-                />
+                <Button label="Create Room" onClick={() => {}} />
               </Link>
             </div>
           </div>
@@ -218,15 +135,19 @@ const HomePage = () => {
         <footer className="homepage-footer">
           <div className="footer-content">
             <div className="footer-main">
-              <p>&copy; 2024 Super Tic Tac Toe. All rights reserved.</p>
+              <p>&copy; 2026 Super Tic Tac Toe</p>
               <div className="footer-links">
-                <Link to="/about">About</Link>
-                <Link to="/privacy">Privacy</Link>
-                <Link to="/terms">Terms</Link>
+                <a
+                  href="https://github.com/Orion777-cmd/Super-tictactoe"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Source code
+                </a>
               </div>
             </div>
             <div className="footer-built-by">
-              <p>Built by Orion</p>
+              <p>Built by Abiy Biru</p>
               <div className="footer-social">
                 <a
                   href="https://github.com/orion777-cmd"

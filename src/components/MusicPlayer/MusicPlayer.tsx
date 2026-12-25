@@ -124,12 +124,6 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ className = "" }) => {
   // Load new song
   useEffect(() => {
     if (audioRef.current && currentSong) {
-      console.log(
-        "Loading new song:",
-        currentSong.title,
-        "URL:",
-        currentSong.url
-      );
       setIsLoading(true);
 
       // Set source and load

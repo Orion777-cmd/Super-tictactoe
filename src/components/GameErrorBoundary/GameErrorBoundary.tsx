@@ -60,7 +60,7 @@ class GameErrorBoundary extends Component<Props, State> {
               </button>
             </div>
 
-            {process.env.NODE_ENV === "development" && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <details className="game-error-details">
                 <summary>Error Details</summary>
                 <pre className="game-error-stack">

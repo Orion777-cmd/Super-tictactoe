@@ -37,7 +37,7 @@ class ErrorBoundary extends Component<Props, State> {
     }
 
     // Log to external service in production
-    if (process.env.NODE_ENV === "production") {
+    if (import.meta.env.PROD) {
       // Here you would typically send to error tracking service
       console.error("Production error:", {
         message: error.message,
@@ -69,7 +69,7 @@ class ErrorBoundary extends Component<Props, State> {
               refreshing the page.
             </p>
 
-            {process.env.NODE_ENV === "development" && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <details className="error-details">
                 <summary>Error Details (Development)</summary>
                 <pre className="error-stack">
