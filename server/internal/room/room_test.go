@@ -245,3 +245,23 @@ func TestSweepRemovesIdleRooms(t *testing.T) {
 		t.Fatal("idle room was not swept")
 	}
 }
+
+// TestSecondConnectionDoesNotKickFirst covers a player with two tabs, and the
+// race where a reconnect arrives before the old socket has closed: both
+// connections stay live and either can move.
+func TestSecondConnectionDoesNotKickFirst(t *testing.T) {
+	m := NewManager(Config{})
+	tk, _ := m.Create(Bot, bot.Easy, "Ann")
+	r, _ := m.Get(tk.RoomID)
+	tab1 := connect(t, m, tk)
+	tab2 := connect(t, m, tk)
+
+	r.Disconnect(tab1)
+	if err := r.Move(tab2, game.Move{Board: 4, Cell: 4}); err != nil {
+		t.Fatalf("second tab can't move after the first closed: %v", err)
+	}
+	st := nextState(t, tab2, func(s stateMessage) bool { return s.Game.Cells[4][4] == "X" })
+	if !st.Players["X"].Connected {
+		t.Fatal("X shown as disconnected while a tab is still open")
+	}
+}

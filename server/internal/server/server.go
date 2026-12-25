@@ -175,7 +175,9 @@ func (s *Server) writeLoop(ctx context.Context, cancel context.CancelFunc, conn 
 		select {
 		case msg, ok := <-c.Send:
 			if !ok {
-				conn.Close(websocket.StatusNormalClosure, "")
+				// The room dropped this client, which only happens when the
+				// room itself closes.
+				conn.Close(websocket.StatusGoingAway, "This room has closed.")
 				return
 			}
 			if err := reply(ctx, conn, msg); err != nil {

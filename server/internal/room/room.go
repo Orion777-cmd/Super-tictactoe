@@ -43,8 +43,8 @@ var (
 )
 
 // Client is one live connection. The transport layer reads from Send and
-// writes each message to the socket; closing Done tells the room the client
-// is gone.
+// writes each message to the socket; the room closes Send when it drops the
+// client.
 type Client struct {
 	Seat game.Player // None for spectators
 	Send chan []byte
@@ -54,11 +54,14 @@ func newClient(seat game.Player) *Client {
 	return &Client{Seat: seat, Send: make(chan []byte, sendBuffer)}
 }
 
+// seat is X or O. A player may have several connections open at once (two
+// tabs, or a reconnect that races the old socket closing); all of them get
+// updates and any of them can move.
 type seat struct {
-	token  string
-	name   string
-	isBot  bool
-	client *Client
+	token   string
+	name    string
+	isBot   bool
+	clients map[*Client]struct{}
 }
 
 // Room is a single game plus the people watching it.
@@ -143,12 +146,11 @@ func (r *Room) Connect(token string) (*Client, error) {
 	for _, p := range []game.Player{game.X, game.O} {
 		s := &r.seats[p]
 		if token != "" && s.token == token {
-			if s.client != nil {
-				// Same player opened a second tab: the newest one wins.
-				close(s.client.Send)
-			}
 			c := newClient(p)
-			s.client = c
+			if s.clients == nil {
+				s.clients = make(map[*Client]struct{})
+			}
+			s.clients[c] = struct{}{}
 			r.sendChatHistoryLocked(c)
 			r.broadcastLocked()
 			return c, nil
@@ -174,8 +176,8 @@ func (r *Room) Disconnect(c *Client) {
 		return
 	}
 	s := &r.seats[c.Seat]
-	if s.client == c {
-		s.client = nil
+	if _, ok := s.clients[c]; ok {
+		delete(s.clients, c)
 		close(c.Send)
 		r.broadcastLocked()
 	}
@@ -313,7 +315,7 @@ func (r *Room) Rematch(c *Client) error {
 	// Swap seats so the other player moves first next game.
 	r.seats[game.X], r.seats[game.O] = r.seats[game.O], r.seats[game.X]
 	for _, p := range []game.Player{game.X, game.O} {
-		if cl := r.seats[p].client; cl != nil {
+		for cl := range r.seats[p].clients {
 			cl.Seat = p
 		}
 	}
@@ -334,10 +336,10 @@ func (r *Room) Close() {
 		r.turnTimer.Stop()
 	}
 	for _, p := range []game.Player{game.X, game.O} {
-		if c := r.seats[p].client; c != nil {
+		for c := range r.seats[p].clients {
 			close(c.Send)
-			r.seats[p].client = nil
 		}
+		r.seats[p].clients = nil
 	}
 	for c := range r.spectators {
 		close(c.Send)
@@ -349,7 +351,7 @@ func (r *Room) idleSince() time.Time {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, p := range []game.Player{game.X, game.O} {
-		if r.seats[p].client != nil {
+		if len(r.seats[p].clients) > 0 {
 			return time.Now()
 		}
 	}
@@ -431,7 +433,7 @@ func (r *Room) viewLocked(you game.Player) stateMessage {
 		st := r.seats[p]
 		players[p.String()] = playerView{
 			Name:      st.name,
-			Connected: st.isBot || st.client != nil,
+			Connected: st.isBot || len(st.clients) > 0,
 			IsBot:     st.isBot,
 			Joined:    st.isBot || st.token != "",
 		}
@@ -461,7 +463,7 @@ func (r *Room) sendStateLocked(c *Client) {
 
 func (r *Room) broadcastLocked() {
 	for _, p := range []game.Player{game.X, game.O} {
-		if c := r.seats[p].client; c != nil {
+		for c := range r.seats[p].clients {
 			r.sendStateLocked(c)
 		}
 	}
@@ -475,7 +477,7 @@ func (r *Room) broadcastLocked() {
 
 func (r *Room) sendAllLocked(msg []byte) {
 	for _, p := range []game.Player{game.X, game.O} {
-		if c := r.seats[p].client; c != nil {
+		for c := range r.seats[p].clients {
 			trySend(c, msg)
 		}
 	}
