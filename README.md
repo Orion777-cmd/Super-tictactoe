@@ -2,7 +2,7 @@
 
 Real-time multiplayer **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next.
 
-**[▶ Play it live](https://super-tictactoe-nine.vercel.app)**
+> **Live demo temporarily offline** while the backend is rebuilt as a Go game server.
 
 <!-- TODO: add a screenshot or GIF of a game in progress -->
 <!-- ![Gameplay](docs/gameplay.gif) -->
