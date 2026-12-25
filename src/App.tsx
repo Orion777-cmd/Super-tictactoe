@@ -1,4 +1,3 @@
-import "./App.css";
 import {
   RouterProvider,
   createBrowserRouter,
@@ -6,33 +5,21 @@ import {
   Route,
 } from "react-router-dom";
 
-import GamePage from "./pages/gamepage/game.page";
-import HomePage from "./pages/homepage/homepage";
-import CreatePage from "./pages/createRoomPage/createroom.page";
-import JoinPage from "./pages/joinRoomPage/joinroom.page";
-
-import { ThemeProvider } from "./context/themeContext";
-import { NotificationProvider } from "./context/NotificationContext";
-import NotificationSystem from "./components/NotificationSystem/NotificationSystem";
-import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
-import GameErrorBoundary from "./components/GameErrorBoundary/GameErrorBoundary";
+import Home from "./pages/Home";
+import CreateRoom from "./pages/CreateRoom";
+import JoinRoom from "./pages/JoinRoom";
+import Game from "./pages/Game";
+import ErrorBoundary from "./ui/ErrorBoundary";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <Route path="/">
-      <Route index element={<HomePage />} />
-      <Route
-        path="game/:roomId"
-        element={
-          <GameErrorBoundary>
-            <GamePage />
-          </GameErrorBoundary>
-        }
-      />
-      <Route path="create-room" element={<CreatePage />} />
-      <Route path="join-room" element={<JoinPage />} />
-      <Route path="join-room/:roomId" element={<JoinPage />} />
-      <Route path="*" element={<HomePage />} />
+      <Route index element={<Home />} />
+      <Route path="create-room" element={<CreateRoom />} />
+      <Route path="join-room" element={<JoinRoom />} />
+      <Route path="join-room/:roomId" element={<JoinRoom />} />
+      <Route path="game/:roomId" element={<Game />} />
+      <Route path="*" element={<Home />} />
     </Route>
   )
 );
@@ -40,14 +27,7 @@ const router = createBrowserRouter(
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <NotificationProvider>
-          <div className="app-container">
-            <RouterProvider router={router} />
-            <NotificationSystem />
-          </div>
-        </NotificationProvider>
-      </ThemeProvider>
+      <RouterProvider router={router} />
     </ErrorBoundary>
   );
 }

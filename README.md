@@ -14,7 +14,8 @@ Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where ever
 - **Server-authoritative rules:** every move is checked by the server, so nobody can cheat
 - **Reconnects automatically:** refresh or drop your connection and you're back in your seat
 - **Spectators**, **in-game chat**, **rematches** (sides swap) and a **turn timer**
-- Interactive tutorial, switchable themes, avatars and background music
+- **Terminal-style HUD:** digital rain, CRT scanlines, vector-drawn X and O, a live move log, and an animated replay of a real bot-vs-bot game on the home page
+- Optional synthesized sound effects, and full support for reduced-motion settings
 
 ## Architecture
 
@@ -64,7 +65,7 @@ server/                 Go game server (see server/README.md)
 src/
 ├── api/                HTTP client for the game server, seat tokens
 ├── hooks/              useGameSocket: WebSocket connection with auto-reconnect
-├── components/         Board (BigXO, XO, cell), chat, tutorial, themes, music
+├── ui/                 Board, glyphs, page shell, digital rain, sound, toasts
 ├── pages/              Home, create room, join room, game
 └── types/protocol.ts   Messages shared with the server
 ```

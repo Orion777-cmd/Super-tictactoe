@@ -1,0 +1,69 @@
+.session {
+  width: 100%;
+  max-width: 560px;
+  margin: clamp(0px, 4vh, 40px) auto 0;
+}
+
+.session-title {
+  margin: 12px 0 28px;
+  font-size: clamp(30px, 4.6vw, 46px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.session-title .x {
+  text-shadow: 0 0 22px var(--x-glow);
+}
+
+.session-title .o {
+  text-shadow: 0 0 22px var(--o-glow);
+}
+
+.session-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 26px clamp(18px, 4vw, 28px) 28px;
+}
+
+.session-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.session-note {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.session-alt {
+  margin-top: 22px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.session-alt a {
+  color: var(--x);
+  text-decoration: none;
+}
+
+.input-code input {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 480px) {
+  .session .segmented {
+    grid-auto-flow: row;
+  }
+  .session .segmented button {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .session .segmented button:last-child {
+    border-bottom: 0;
+  }
+}
