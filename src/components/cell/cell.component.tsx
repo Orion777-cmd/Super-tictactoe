@@ -1,13 +1,14 @@
 import "./cell.styles.css";
-import { GridState } from "../../types/gridStateType";
+import { Mark } from "../../types/protocol";
 
 interface CellProps {
-  value: GridState | null;
+  value: Mark;
+  isLast: boolean;
   onClick: () => void;
   disabled: boolean;
 }
 
-const Cell: React.FC<CellProps> = ({ value, onClick, disabled }) => {
+const Cell: React.FC<CellProps> = ({ value, isLast, onClick, disabled }) => {
   const handleClick = () => {
     if (!disabled) {
       onClick();
@@ -15,7 +16,10 @@ const Cell: React.FC<CellProps> = ({ value, onClick, disabled }) => {
   };
 
   return (
-    <div className="cell-container" onClick={handleClick}>
+    <div
+      className={`cell-container ${isLast ? "last-move" : ""}`}
+      onClick={handleClick}
+    >
       {value && <div className={`render-${value}`}></div>}
     </div>
   );

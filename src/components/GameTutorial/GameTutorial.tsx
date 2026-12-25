@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-// import { useAuth } from "../../state/authContext";
 import "./GameTutorial.styles.css";
 
 interface TutorialStep {
@@ -162,12 +161,13 @@ const GameTutorial: React.FC<GameTutorialProps> = ({
           setHighlightedElements(step.highlight);
         }
         break;
-      case "wait":
+      case "wait": {
         // Auto-advance after a delay
         const timer = setTimeout(() => {
           nextStep();
         }, 3000);
         return () => clearTimeout(timer);
+      }
       case "explain":
         // Just show the explanation
         break;

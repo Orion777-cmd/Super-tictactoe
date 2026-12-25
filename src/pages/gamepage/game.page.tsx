@@ -1,369 +1,274 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
-import useGameLogic from "../../hooks/gameHook";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import BigXO from "../../components/BigXO/bigXo.component";
 import Avatar from "../../components/avatar/avatar.component";
 import ThemeButton from "../../components/themeButton/themeButton.component";
-import { GameStatus } from "../../types/gameStatusType";
-import { useAuth } from "../../state/authContext";
-import { getRoom } from "../../supabase/gameApi";
-import { supabase } from "../../supabase/supabaseClient";
-import ErrorBoundary from "../../components/ErrorBoundary/ErrorBoundary";
 import GameLoading from "../../components/GameLoading/GameLoading";
-import RematchButton from "../../components/RematchButton/RematchButton";
 import GameChat from "../../components/GameChat/GameChat";
 import MusicPlayer from "../../components/MusicPlayer/MusicPlayer";
+import RematchButton from "../../components/RematchButton/RematchButton";
+import Copy from "../../components/copy/copy.component";
+import ErrorBoundary from "../../components/ErrorBoundary/ErrorBoundary";
+import { useGameSocket } from "../../hooks/useGameSocket";
+import { useNotificationContext } from "../../context/NotificationContext";
+import { loadToken, roomExists } from "../../api/server";
+import { Mark, PlayerView, StateMessage } from "../../types/protocol";
 import "./gamepage.styles.css";
 
-// Helper function to fetch user profile by user ID
-const fetchUserProfile = async (
-  userId: string
-): Promise<{ username: string; avatar_url?: string }> => {
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("username, avatar_url")
-      .eq("id", userId)
-      .single();
+// useCountdown returns the whole seconds left until deadline, ticking.
+function useCountdown(deadline: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (deadline === null) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [deadline]);
+  if (deadline === null) return null;
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
 
-    if (error || !data) {
-      return { username: "Unknown User" };
-    }
+const PlayerCard: React.FC<{
+  seat: "X" | "O";
+  player: PlayerView;
+  isTurn: boolean;
+  isYou: boolean;
+  side: "one" | "two";
+}> = ({ seat, player, isTurn, isYou, side }) => (
+  <div className={`player-info player-${side}`}>
+    <div className="player-info-container">
+      {player.joined ? (
+        <>
+          <Avatar
+            userId={`${seat}-${player.name}`}
+            username={player.name}
+            size={60}
+            className={`game-avatar ${isTurn ? "current-turn" : ""}`}
+          />
+          <p className="player-name">
+            {player.name}
+            {isYou && " (you)"}
+          </p>
+          <p className="player-presence">
+            <span className={`presence-dot ${player.connected ? "on" : ""}`} />
+            {player.isBot
+              ? "Computer"
+              : player.connected
+              ? "Online"
+              : "Reconnecting..."}
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="waiting-avatar">
+            <span className="waiting-icon">⏳</span>
+          </div>
+          <p className="player-name waiting-text">Waiting for player...</p>
+        </>
+      )}
+    </div>
+    <div className="player-score">
+      <span className="score-label">Plays</span>
+      <span className="score-value">{seat}</span>
+    </div>
+  </div>
+);
 
-    return {
-      username: data.username || "Unknown User",
-      avatar_url: data.avatar_url,
-    };
-  } catch (error) {
-    console.error("Error fetching user profile:", error);
-    return { username: "Unknown User" };
-  }
-};
+function statusText(g: StateMessage, secondsLeft: number | null): string {
+  const { game, players, you } = g;
+  if (game.result === "draw") return "It's a draw";
+  if (game.result) return `${players[game.result as "X" | "O"].name} wins`;
+  if (!players.O.joined) return "Waiting for an opponent";
+  const mover = players[game.next as "X" | "O"];
+  const clock = secondsLeft !== null ? ` · ${secondsLeft}s` : "";
+  if (game.next === you) return `Your turn${clock}`;
+  if (mover.isBot) return `${mover.name} is thinking...`;
+  return `${mover.name}'s turn${clock}`;
+}
+
+function resultTitle(result: string, you: Mark): string {
+  if (result === "draw") return "It's a Draw!";
+  if (you === "") return `${result} Wins!`;
+  return result === you ? "You Won!" : "You Lost";
+}
 
 const GamePage: React.FC = () => {
-  const { roomId } = useParams<{ roomId: string }>();
-  const gameLogic = useGameLogic({ roomId: roomId || "" });
-  const { user } = useAuth();
-  const [room, setRoom] = useState<{
-    host_id: string;
-    guest_id?: string;
-    host_avatar?: string;
-    guest_avatar?: string;
-    host_username?: string;
-    guest_username?: string;
-  } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadingMessage, setLoadingMessage] = useState("Loading game...");
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
-  const navigate = useNavigate();
-  // const [gameId, setGameId] = useState<string | null>(null);
+  const { roomId = "" } = useParams<{ roomId: string }>();
+  const [token] = useState(() => loadToken(roomId));
+  const [exists, setExists] = useState<boolean | null>(null);
+  const [isCopied, setIsCopied] = useState(false);
+  const socket = useGameSocket(roomId, token);
+  const notifications = useNotificationContext();
 
-  // Check if user is authorized to access this room
   useEffect(() => {
-    const checkRoomAccess = async () => {
-      if (!roomId) {
-        setIsLoading(false);
-        setIsAuthorized(false);
-        navigate("/");
-        return;
-      }
+    roomExists(roomId).then(setExists);
+  }, [roomId]);
 
-      // Wait for user authentication to be determined
-      if (user === undefined) {
-        setLoadingMessage("Checking authentication...");
-        console.log("User authentication still loading...");
-        return; // Still loading, wait for user state to be determined
-      }
-
-      if (user === null) {
-        console.log("User not authenticated, redirecting to login");
-        setLoadingMessage("Please log in to access this room. Redirecting...");
-        setTimeout(() => navigate("/login-signup"), 2000);
-        return;
-      }
-
-      console.log("User authenticated:", user.userId);
-
-      try {
-        setLoadingMessage("Checking room access...");
-        const roomData = await getRoom(roomId);
-
-        // Check if user is part of this room (host or guest)
-        const isHost = roomData.host_id === user.userId;
-        const isGuest = roomData.guest_id === user.userId;
-
-        console.log("Room access check:", {
-          roomId,
-          userId: user.userId,
-          hostId: roomData.host_id,
-          guestId: roomData.guest_id,
-          isHost,
-          isGuest,
-        });
-
-        if (!isHost && !isGuest) {
-          // User is not part of this room, redirect to homepage
-          console.log("User not authorized to access this room");
-          setLoadingMessage(
-            "You don't have access to this room. Redirecting..."
-          );
-          setTimeout(() => navigate("/"), 2000);
-          return;
-        }
-
-        console.log("User authorized to access room");
-        setIsAuthorized(true);
-      } catch (error) {
-        console.error("Error checking room access:", error);
-        navigate("/");
-        return;
-      }
-    };
-
-    checkRoomAccess();
-  }, [roomId, user, navigate]);
-
-  // Fetch room data and subscribe to updates
+  const { error } = socket;
   useEffect(() => {
-    if (!isAuthorized) return;
-
-    const fetchRoom = async () => {
-      if (roomId) {
-        try {
-          setLoadingMessage("Loading room data...");
-          const roomData = await getRoom(roomId);
-
-          setLoadingMessage("Loading game data...");
-          // const gameData = await getGameForRoom(roomId);
-          // setGameId(gameData.id);
-
-          setLoadingMessage("Loading player information...");
-          // Fetch user profiles for both players
-          const [hostProfile, guestProfile] = await Promise.all([
-            roomData.host_id
-              ? fetchUserProfile(roomData.host_id)
-              : Promise.resolve({ username: "", avatar_url: undefined }),
-            roomData.guest_id
-              ? fetchUserProfile(roomData.guest_id)
-              : Promise.resolve({ username: "", avatar_url: undefined }),
-          ]);
-
-          setRoom({
-            ...roomData,
-            host_username: hostProfile.username,
-            guest_username: guestProfile.username,
-            host_avatar: hostProfile.avatar_url || "",
-            guest_avatar: guestProfile.avatar_url || "",
-          });
-
-          setLoadingMessage("Initializing game...");
-          // Small delay to show loading state
-          setTimeout(() => {
-            setIsLoading(false);
-          }, 100);
-        } catch (error) {
-          console.error("Error fetching room:", error);
-          setIsLoading(false);
-        }
-      }
-    };
-    fetchRoom();
-
-    // Subscribe to room updates for avatar changes
-    if (roomId) {
-      const channel = supabase
-        .channel(`room:${roomId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "rooms",
-            filter: `id=eq.${roomId}`,
-          },
-          async (payload) => {
-            console.log("Room updated:", payload.new);
-            const roomData = payload.new as {
-              host_id: string;
-              guest_id?: string;
-            };
-
-            if (!roomData) return;
-
-            // Fetch user profiles for both players
-            const [hostProfile, guestProfile] = await Promise.all([
-              roomData.host_id
-                ? fetchUserProfile(roomData.host_id)
-                : Promise.resolve({ username: "", avatar_url: undefined }),
-              roomData.guest_id
-                ? fetchUserProfile(roomData.guest_id)
-                : Promise.resolve({ username: "", avatar_url: undefined }),
-            ]);
-
-            setRoom({
-              host_id: roomData.host_id || "",
-              guest_id: roomData.guest_id,
-              host_avatar: hostProfile.avatar_url || "",
-              guest_avatar: guestProfile.avatar_url || "",
-              host_username: hostProfile.username,
-              guest_username: guestProfile.username,
-            });
-          }
-        )
-        .subscribe();
-
-      // Log channel lifecycle for debugging realtime connection issues
-      // eslint-disable-next-line no-console
-      console.log(`Subscribed to room channel for ${roomId}`, channel);
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
+    if (error) {
+      notifications.showGameNotification("warning", "Heads up", error.message, {
+        duration: 3500,
+      });
     }
-  }, [roomId, isAuthorized]);
+    // notifications is a new object every render; only react to new errors
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
-  // Show loading state while initializing, checking authorization, or waiting for user
-  if (isLoading || !isAuthorized || user === undefined) {
-    return <GameLoading message={loadingMessage} showSkeleton={true} />;
+  const g = socket.game;
+  const secondsLeft = useCountdown(g?.game.deadline ?? null);
+
+  if (exists === false) {
+    return (
+      <div className="game-container">
+        <div className="game-missing">
+          <h2>Room not found</h2>
+          <p>
+            Room <strong>{roomId}</strong> doesn't exist or has expired. Rooms
+            close after 30 minutes with nobody in them.
+          </p>
+          <Link to="/" className="play-again-btn">
+            Back to home
+          </Link>
+        </div>
+      </div>
+    );
   }
+
+  if (!g) {
+    return (
+      <GameLoading
+        message={
+          socket.connection === "reconnecting"
+            ? "Can't reach the game server, retrying..."
+            : "Connecting to the game..."
+        }
+        showSkeleton={true}
+      />
+    );
+  }
+
+  const you = g.you;
+  const shareLink = `${window.location.origin}/join-room/${g.roomId}`;
+  const waiting = g.mode === "pvp" && !g.players.O.joined;
+  const rematchRequested = you !== "" && (g.rematch ?? []).includes(you);
+  const opponentWantsRematch =
+    you !== "" && (g.rematch ?? []).some((s) => s !== you);
 
   return (
     <div className="game-container">
-      <div className="game-header">
-        <div className="player-info player-one">
-          <div className="player-info-container">
-            <Avatar
-              userId={room?.host_id}
-              avatarUrl={room?.host_avatar}
-              username={room?.host_username || "Host"}
-              size={60}
-              className={`game-avatar ${
-                gameLogic.turn === room?.host_id ? "current-turn" : ""
-              }`}
-            />
-            <p className="player-name">{room?.host_username || "Host"}</p>
-          </div>
-          <div className="player-score">
-            <span className="score-label">Score:</span>
-            <span className="score-value">{gameLogic.score[0]}</span>
-          </div>
+      {socket.connection !== "open" && (
+        <div className="connection-banner">
+          {socket.connection === "closed"
+            ? "Disconnected."
+            : "Connection lost, reconnecting..."}
         </div>
+      )}
+
+      <div className="game-header">
+        <PlayerCard
+          seat="X"
+          side="one"
+          player={g.players.X}
+          isTurn={!g.game.result && g.game.next === "X"}
+          isYou={you === "X"}
+        />
 
         <div className="game-status">
-          <p className="game-status-text">
-            {gameLogic.gameStatus === GameStatus.WAITING
-              ? "Waiting for players"
-              : gameLogic.gameStatus === GameStatus.PLAYING
-              ? "Playing"
-              : gameLogic.gameStatus === GameStatus.WIN
-              ? "Game Over"
-              : gameLogic.gameStatus === GameStatus.TIE
-              ? "Tie Game"
-              : gameLogic.gameStatus}
-          </p>
+          <p className="game-status-text">{statusText(g, secondsLeft)}</p>
           <p className="turn-info">
-            Turn:{" "}
-            {gameLogic.turn === room?.host_id
-              ? room?.host_username || "Host"
-              : room?.guest_username || "Guest"}
+            Room <strong>{g.roomId}</strong>
+            {g.mode === "bot" && ` · vs computer (${g.difficulty})`}
+            {g.spectators > 0 && ` · ${g.spectators} watching`}
           </p>
           <p className="player-symbol">
-            You are: <strong>{gameLogic.playerSymbol}</strong>
+            {you ? (
+              <>
+                You are: <strong>{you}</strong>
+              </>
+            ) : (
+              "You're watching this game"
+            )}
           </p>
         </div>
 
-        <div className="player-info player-two">
-          <div className="player-info-container">
-            {room?.guest_id ? (
-              <>
-                <Avatar
-                  userId={room?.guest_id}
-                  avatarUrl={room?.guest_avatar}
-                  username={room?.guest_username || "Guest"}
-                  size={60}
-                  className={`game-avatar ${
-                    gameLogic.turn === room?.guest_id ? "current-turn" : ""
-                  }`}
-                />
-                <p className="player-name">{room?.guest_username || "Guest"}</p>
-              </>
-            ) : (
-              <>
-                <div className="waiting-avatar">
-                  <span className="waiting-icon">⏳</span>
-                </div>
-                <p className="player-name waiting-text">
-                  Waiting for player...
-                </p>
-              </>
-            )}
-          </div>
-          <div className="player-score">
-            <span className="score-label">Score:</span>
-            <span className="score-value">{gameLogic.score[1]}</span>
+        <PlayerCard
+          seat="O"
+          side="two"
+          player={g.players.O}
+          isTurn={!g.game.result && g.game.next === "O"}
+          isYou={you === "O"}
+        />
+      </div>
+
+      {waiting && you === "X" && (
+        <div className="invite-panel">
+          <p>Send this link to a friend to start the game:</p>
+          <div className="container-copy">
+            <p className="room-link">{shareLink}</p>
+            <Copy
+              text={shareLink}
+              isCopied={isCopied}
+              setIsCopied={setIsCopied}
+            />
           </div>
         </div>
-      </div>
+      )}
 
       <div className="game-board-container">
         <ErrorBoundary
           fallback={
             <div className="game-board-error">
               <h3>Game Board Error</h3>
-              <p>
-                There was an error loading the game board. Please try refreshing
-                the page.
-              </p>
+              <p>Something went wrong drawing the board. Try refreshing.</p>
             </div>
           }
         >
           <BigXO
-            bigBoard={gameLogic.bigBoard}
-            winnerBoard={gameLogic.winnerBoard}
-            turn={gameLogic.turn}
-            gameStatus={gameLogic.gameStatus}
-            activeBoard={gameLogic.activeBoard}
-            currentPlayerTurn={gameLogic.currentPlayerTurn}
-            handleCellClick={gameLogic.handleCellClick}
-            wholeGameWinner={gameLogic.wholeGameWinner}
+            game={g.game}
+            canMove={
+              you !== "" &&
+              g.game.next === you &&
+              !waiting &&
+              socket.connection === "open"
+            }
+            onCellClick={socket.move}
           />
         </ErrorBoundary>
 
-        {/* Floating Game Over Overlay */}
-        {gameLogic.wholeGameWinner && (
+        {g.game.result && (
           <div className="game-over-overlay">
             <div className="game-over-content">
               <div className="winner-celebration">
                 <div className="celebration-icon">
-                  {gameLogic.wholeGameWinner === "draw" ? "🤝" : "🏆"}
+                  {g.game.result === "draw"
+                    ? "🤝"
+                    : g.game.result === you || you === ""
+                    ? "🏆"
+                    : "😔"}
                 </div>
                 <h2 className="winner-title">
-                  {gameLogic.wholeGameWinner === "draw"
-                    ? "It's a Draw!"
-                    : gameLogic.wholeGameWinner === gameLogic.playerSymbol
-                    ? "You Won!"
-                    : "Game Over"}
+                  {resultTitle(g.game.result, you)}
                 </h2>
                 <p className="winner-message">
-                  {gameLogic.wholeGameWinner === "draw"
-                    ? "The game ended in a draw! Well played!"
-                    : gameLogic.wholeGameWinner === gameLogic.playerSymbol
-                    ? `Congratulations ${user?.username || "Player"}!`
-                    : `${
-                        gameLogic.wholeGameWinner === "X"
-                          ? room?.host_username || "Host"
-                          : room?.guest_username || "Guest"
-                      } won the game!`}
+                  {opponentWantsRematch && !rematchRequested
+                    ? "Your opponent wants a rematch!"
+                    : rematchRequested
+                    ? "Waiting for your opponent to accept..."
+                    : you
+                    ? "Sides swap if you play again."
+                    : "Waiting to see if they play again."}
                 </p>
                 <div className="game-over-actions">
-                  <button className="play-again-btn" onClick={gameLogic.reset}>
-                    <span className="btn-icon">🔄</span>
-                    <span className="btn-text">Play Again</span>
-                  </button>
-                  <RematchButton
-                    onRematch={gameLogic.requestRematch}
-                    disabled={!room?.guest_id}
-                  />
+                  {you && (
+                    <RematchButton
+                      onRematch={socket.rematch}
+                      disabled={rematchRequested}
+                    />
+                  )}
+                  <Link to="/" className="play-again-btn">
+                    <span className="btn-icon">🏠</span>
+                    <span className="btn-text">Home</span>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -371,26 +276,19 @@ const GamePage: React.FC = () => {
         )}
       </div>
 
-      {/* Theme button in bottom right corner */}
       <div className="theme-button-container">
         <ThemeButton />
       </div>
 
-      {/* Game Timeout - Temporarily Disabled */}
-      {/* {gameId && (
-        <GameTimeout
-          gameId={gameId}
-          roomId={roomId!}
-          isPlayerTurn={gameLogic.turn === room?.host_id}
-          moveTimeout={300}
-          warningTime={60}
+      {g.mode === "pvp" && (
+        <GameChat
+          messages={socket.chat}
+          you={you}
+          connected={socket.connection === "open"}
+          onSend={socket.sendChat}
         />
-      )} */}
+      )}
 
-      {/* Game chat */}
-      {roomId && <GameChat roomId={roomId} />}
-
-      {/* Music Player */}
       <MusicPlayer />
     </div>
   );

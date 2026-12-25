@@ -1,24 +1,24 @@
 import React, { useState, useEffect } from "react";
-import { useAuth } from "../../state/authContext";
 import GameTutorial from "../GameTutorial/GameTutorial";
 import "./TutorialTrigger.styles.css";
+
+const TUTORIAL_KEY = "sttt:tutorial-seen";
 
 interface TutorialTriggerProps {
   children?: React.ReactNode;
 }
 
 const TutorialTrigger: React.FC<TutorialTriggerProps> = ({ children }) => {
-  const { user } = useAuth();
   const [showTutorial, setShowTutorial] = useState(false);
   const [hasSeenTutorial, setHasSeenTutorial] = useState(false);
 
-  // Check if user has seen tutorial before
   useEffect(() => {
-    if (user) {
-      const tutorialSeen = localStorage.getItem(`tutorial_seen_${user.userId}`);
-      setHasSeenTutorial(!!tutorialSeen);
+    try {
+      setHasSeenTutorial(!!localStorage.getItem(TUTORIAL_KEY));
+    } catch {
+      // storage unavailable: show the trigger
     }
-  }, [user]);
+  }, []);
 
   const handleStartTutorial = () => {
     setShowTutorial(true);
@@ -26,9 +26,11 @@ const TutorialTrigger: React.FC<TutorialTriggerProps> = ({ children }) => {
 
   const handleTutorialComplete = () => {
     setShowTutorial(false);
-    if (user) {
-      localStorage.setItem(`tutorial_seen_${user.userId}`, "true");
-      setHasSeenTutorial(true);
+    setHasSeenTutorial(true);
+    try {
+      localStorage.setItem(TUTORIAL_KEY, "true");
+    } catch {
+      // ignore
     }
   };
 

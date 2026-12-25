@@ -1,47 +1,34 @@
 import "./bigXo.styles.css";
 import XO from "../XO/xo.component";
-import { GridState } from "../../types/gridStateType";
-import { GameStatus } from "../../types/gameStatusType";
+import { BoardResult, GameView } from "../../types/protocol";
 import { getMainWinningLine } from "../../util/winningLine.util";
 
 interface BigXOProps {
-  bigBoard: GridState[][];
-  winnerBoard: (GridState | "draw")[];
-  turn: string; // User ID
-  gameStatus: GameStatus;
-  activeBoard: number;
-  currentPlayerTurn: string; // User ID
-  handleCellClick: (boardIdx: number, cellIdx: number) => void;
-  wholeGameWinner?: GridState | "draw" | null;
+  game: GameView;
+  canMove: boolean; // it's this viewer's turn
+  onCellClick: (board: number, cell: number) => void;
 }
 
-const BigXO: React.FC<BigXOProps> = ({
-  bigBoard,
-  winnerBoard,
-  turn,
-  gameStatus,
-  activeBoard,
-  currentPlayerTurn,
-  handleCellClick,
-  wholeGameWinner,
-}) => {
-  // Safety check for bigBoard
-  if (!bigBoard || !Array.isArray(bigBoard) || bigBoard.length === 0) {
-    return <div>Loading game...</div>;
-  }
+const BigXO: React.FC<BigXOProps> = ({ game, canMove, onCellClick }) => {
+  const won = game.result === "X" || game.result === "O";
+  const mainWinningLine = won ? getMainWinningLine(game.boards) : null;
 
-  // Get winning line for the main 3x3 board when game is won
-  const mainWinningLine = wholeGameWinner
-    ? getMainWinningLine(winnerBoard)
-    : null;
-
-  // Render winning line based on the winning pattern
   const renderWinningLine = () => {
     if (!mainWinningLine) return null;
-
     const { type, index } = mainWinningLine;
-
-    // Create SVG line that connects the winning boards
+    const line = (x1: number, y1: number, x2: number, y2: number) => (
+      <line
+        x1={x1}
+        y1={y1}
+        x2={x2}
+        y2={y2}
+        stroke="url(#winningGradient)"
+        strokeWidth="8"
+        strokeLinecap="round"
+        className="winning-line-path"
+      />
+    );
+    const offset = 50 + index * 133.33;
     return (
       <svg
         className="winning-line-svg"
@@ -49,13 +36,7 @@ const BigXO: React.FC<BigXOProps> = ({
         preserveAspectRatio="none"
       >
         <defs>
-          <linearGradient
-            id="winningGradient"
-            x1="0%"
-            y1="0%"
-            x2="100%"
-            y2="0%"
-          >
+          <linearGradient id="winningGradient" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="transparent" />
             <stop offset="20%" stopColor="#ff6b6b" />
             <stop offset="40%" stopColor="#ff4757" />
@@ -65,79 +46,36 @@ const BigXO: React.FC<BigXOProps> = ({
             <stop offset="100%" stopColor="transparent" />
           </linearGradient>
         </defs>
-        {type === "row" && (
-          <line
-            x1="50"
-            y1={50 + index * 133.33}
-            x2="350"
-            y2={50 + index * 133.33}
-            stroke="url(#winningGradient)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            className="winning-line-path"
-          />
-        )}
-        {type === "column" && (
-          <line
-            x1={50 + index * 133.33}
-            y1="50"
-            x2={50 + index * 133.33}
-            y2="350"
-            stroke="url(#winningGradient)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            className="winning-line-path"
-          />
-        )}
-        {type === "diagonal" && index === 0 && (
-          <line
-            x1="50"
-            y1="50"
-            x2="350"
-            y2="350"
-            stroke="url(#winningGradient)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            className="winning-line-path"
-          />
-        )}
-        {type === "diagonal" && index === 1 && (
-          <line
-            x1="350"
-            y1="50"
-            x2="50"
-            y2="350"
-            stroke="url(#winningGradient)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            className="winning-line-path"
-          />
-        )}
+        {type === "row" && line(50, offset, 350, offset)}
+        {type === "column" && line(offset, 50, offset, 350)}
+        {type === "diagonal" && index === 0 && line(50, 50, 350, 350)}
+        {type === "diagonal" && index === 1 && line(350, 50, 50, 350)}
       </svg>
     );
   };
 
-  // Check if it's not the current player's turn
-  const isDisabled =
-    gameStatus === GameStatus.PLAYING && turn !== currentPlayerTurn;
+  const playing = game.result === "";
 
   return (
     <div
       className={`ultimate-container ${mainWinningLine ? "has-winner" : ""} ${
-        isDisabled ? "disabled" : ""
+        playing && !canMove ? "disabled" : ""
       }`}
     >
-      {bigBoard.map((smallBoard, idx) => (
+      {game.cells.map((cells, idx) => (
         <XO
           key={idx}
-          board={smallBoard}
-          winner={winnerBoard[idx]}
+          cells={cells}
+          result={game.boards[idx] as BoardResult}
           boardIndex={idx}
-          turn={turn}
-          gameStatus={gameStatus}
-          activeBoard={activeBoard}
-          currentPlayerTurn={currentPlayerTurn}
-          handleCellClick={handleCellClick}
+          playable={
+            playing &&
+            canMove &&
+            game.boards[idx] === "" &&
+            (game.active === -1 || game.active === idx)
+          }
+          lastCell={game.last?.board === idx ? game.last.cell : -1}
+          onCellClick={onCellClick}
         />
       ))}
       {renderWinningLine()}

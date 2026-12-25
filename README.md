@@ -1,47 +1,70 @@
 # Super Tic-Tac-Toe
 
-Real-time multiplayer **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next.
+Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next. Play a computer opponent instantly, or send a friend a link. No account needed.
 
-> **Live demo temporarily offline** while the backend is rebuilt as a Go game server.
+> **Live demo temporarily offline** while the new backend is deployed.
 
 <!-- TODO: add a screenshot or GIF of a game in progress -->
 <!-- ![Gameplay](docs/gameplay.gif) -->
 
 ## Features
 
-- **Online multiplayer:** create a room, share the code, and play in real time
-- **In-game chat** between players
-- **Achievements, game history, and a leaderboard**
-- **Turn timeouts and rematches**
-- **Connection status and error recovery** for dropped connections
-- **Interactive tutorial** for first-time players
-- Avatars (DiceBear), switchable themes, and background music
+- **Computer opponent** at three difficulties, using Monte Carlo tree search
+- **Online multiplayer:** create a room, share the link, play in real time
+- **Server-authoritative rules:** every move is checked by the server, so nobody can cheat
+- **Reconnects automatically:** refresh or drop your connection and you're back in your seat
+- **Spectators**, **in-game chat**, **rematches** (sides swap) and a **turn timer**
+- Interactive tutorial, switchable themes, avatars and background music
 
-## Tech stack
+## Architecture
 
-- **Frontend:** React 18, TypeScript, Vite, React Router, Tailwind CSS
-- **Backend:** Supabase (auth, Postgres, realtime subscriptions)
-- **Hosting:** Vercel
+```
+┌──────────────────────┐    HTTP: create / join room     ┌─────────────────────────┐
+│  React + TypeScript  │ ──────────────────────────────▶ │      Go game server     │
+│  (Vite, Vercel)      │                                 │                         │
+│                      │ ◀────── WebSocket ────────────▶ │  rules · rooms · timers │
+│  sends intents:      │   state after every change,     │  MCTS bot · chat        │
+│  move / chat /       │   chat, errors                  │                         │
+│  rematch             │                                 │                         │
+└──────────────────────┘                                 └─────────────────────────┘
+```
+
+The browser never decides what's legal. It sends "I want to play board 4, cell 2", the server checks it against the rules, updates the official state and broadcasts it to both players and any spectators. Seat tokens are stored in `localStorage`, so reconnecting puts you back in your seat. See [`server/README.md`](server/README.md) for the API and protocol.
 
 ## Running locally
 
+You need Go 1.24+ and Node.js 18+.
+
 ```bash
-git clone https://github.com/Orion777-cmd/Super-tictactoe.git
-cd Super-tictactoe
+# 1. Game server (port 8080)
+cd server
+go run ./cmd/server
+
+# 2. Frontend (port 5173), in another terminal
 npm install
-cp .env.example .env   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+cp .env.example .env    # VITE_SERVER_URL=http://localhost:8080
 npm run dev
 ```
 
-Apply the SQL migrations in `supabase/migrations/` to your Supabase project before starting a game.
+Open http://localhost:5173. To test multiplayer, create a room and open the invite link in a second browser or a private window.
+
+## Tests
+
+```bash
+cd server && go test ./...   # rules, bot, rooms, WebSocket end-to-end
+npm test                     # frontend
+```
+
+CI runs both on every push, plus the Go race detector and a Docker build.
 
 ## Project structure
 
 ```
+server/                 Go game server (see server/README.md)
 src/
-├── components/   # UI pieces: board, cells, chat, tutorial, notifications
-├── pages/        # Home, dashboard, create/join room, game, leaderboard, achievements
-├── hooks/        # Game state, chat, timeouts, connection status, achievements
-├── supabase/     # Supabase client and game API
-└── util(s)/      # Winner detection and move validation
+├── api/                HTTP client for the game server, seat tokens
+├── hooks/              useGameSocket: WebSocket connection with auto-reconnect
+├── components/         Board (BigXO, XO, cell), chat, tutorial, themes, music
+├── pages/              Home, create room, join room, game
+└── types/protocol.ts   Messages shared with the server
 ```
