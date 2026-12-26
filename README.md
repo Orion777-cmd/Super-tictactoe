@@ -1,11 +1,12 @@
 # Super Tic-Tac-Toe
 
-Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next. Play a computer opponent instantly, or send a friend a link. No account needed.
+Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next. Play a Monte Carlo tree search bot, or send a friend a link. No account needed.
 
-> **Live demo temporarily offline** while the new backend is deployed.
+**[▶ super-tictactoe-nine.vercel.app](https://super-tictactoe-nine.vercel.app)**
 
-<!-- TODO: add a screenshot or GIF of a game in progress -->
-<!-- ![Gameplay](docs/gameplay.gif) -->
+![Super Tic-Tac-Toe home page: a terminal-style hero next to a live replay of a bot-vs-bot game](docs/screenshot.png)
+
+> The frontend is live, including the interactive tutorial and the bot-vs-bot replay. The Go game server is being deployed; until then, starting a game requires [running the server locally](#running-locally).
 
 ## Features
 
@@ -15,6 +16,8 @@ Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where ever
 - **Reconnects automatically:** refresh or drop your connection and you're back in your seat
 - **Spectators**, **in-game chat**, **rematches** (sides swap) and a **turn timer**
 - **Terminal-style HUD:** digital rain, CRT scanlines, vector-drawn X and O, a live move log, and an animated replay of a real bot-vs-bot game on the home page
+- **Interactive tutorial** on the home page that teaches the core rule in four moves
+- **Live stats:** the server counts games, moves and how often humans beat each bot difficulty (`GET /api/stats`), shown on the home page
 - Optional synthesized sound effects, and full support for reduced-motion settings
 
 ## Architecture
