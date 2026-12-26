@@ -1,5 +1,7 @@
 # Super Tic-Tac-Toe
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-00ff9c.svg)](LICENSE)
+
 Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where every move decides which board your opponent plays next. Play a Monte Carlo tree search bot, or send a friend a link. No account needed.
 
 **[▶ super-tictactoe-nine.vercel.app](https://super-tictactoe-nine.vercel.app)**
@@ -69,6 +71,10 @@ src/
 ├── api/                HTTP client for the game server, seat tokens
 ├── hooks/              useGameSocket: WebSocket connection with auto-reconnect
 ├── ui/                 Board, glyphs, page shell, digital rain, sound, toasts
-├── pages/              Home, create room, join room, game
+├── pages/              Home, how to play, create room, join room, game
 └── types/protocol.ts   Messages shared with the server
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Abiy Biru
