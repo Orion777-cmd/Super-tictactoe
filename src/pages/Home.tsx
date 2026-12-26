@@ -12,6 +12,7 @@ import {
   Opponents,
 } from "../ui/HomeSections";
 import { useServerStats } from "../ui/useServerStats";
+import { usePageMeta } from "../ui/usePageMeta";
 import { BoardResult, GameView, Mark } from "../types/protocol";
 import "./home.css";
 
@@ -40,6 +41,7 @@ function demoView(n: number): GameView {
 const Home = () => {
   const [n, setN] = useState(0);
   const { stats, checked } = useServerStats();
+  usePageMeta("/");
 
   useEffect(() => {
     const done = n >= DEMO_GAME.length;
@@ -57,8 +59,10 @@ const Home = () => {
     <Shell>
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Ultimate tic-tac-toe</p>
           <h1 className="hero-title">
+            <span className="eyebrow hero-eyebrow">
+              Play ultimate tic-tac-toe online
+            </span>
             <span className="glitch" data-text="SUPER">
               SUPER
             </span>
@@ -78,9 +82,14 @@ const Home = () => {
               ⇄ Challenge a friend
             </Link>
           </div>
-          <Link to="/join-room" className="hero-join">
-            Have a room code? <span className="x">Join a game →</span>
-          </Link>
+          <p className="hero-links">
+            <Link to="/join-room">
+              Have a room code? <span className="x">Join a game →</span>
+            </Link>
+            <Link to="/how-to-play">
+              New to the game? <span className="x">Read the rules →</span>
+            </Link>
+          </p>
 
           <dl className="hero-stats">
             <div>

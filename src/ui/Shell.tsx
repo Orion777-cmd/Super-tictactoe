@@ -41,6 +41,9 @@ const Shell: React.FC<ShellProps> = ({
           </Link>
           <div className="topbar-right">
             {status}
+            <Link to="/how-to-play" className="nav-link">
+              How to play
+            </Link>
             <button
               className="icon-btn"
               onClick={toggleSound}

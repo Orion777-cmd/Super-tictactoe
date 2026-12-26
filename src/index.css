@@ -221,6 +221,16 @@ button {
   }
 }
 
+.nav-link {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.nav-link:hover {
+  color: var(--x);
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -278,7 +288,8 @@ button {
   .topbar {
     padding: 14px 16px;
   }
-  .brand > span:last-child {
+  .brand > span:last-child,
+  .nav-link {
     display: none;
   }
   .topbar-right {

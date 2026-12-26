@@ -3,13 +3,58 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Super Tic-Tac-Toe · Ultimate tic-tac-toe vs the machine</title>
+    <title>Super Tic-Tac-Toe: Play Ultimate Tic-Tac-Toe Online vs AI or Friends</title>
     <meta
       name="description"
-      content="Ultimate tic-tac-toe in your browser. Play a Monte Carlo tree search bot or challenge a friend in real time. No account needed."
+      content="Play ultimate tic-tac-toe free in your browser. Challenge a Monte Carlo tree search AI at three difficulties or play a friend in real time. No sign-up."
     />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://super-tictactoe-nine.vercel.app/" />
     <meta name="theme-color" content="#020604" />
+    <meta name="author" content="Abiy Biru" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Link previews (LinkedIn, WhatsApp, X, Slack...) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Super Tic-Tac-Toe" />
+    <meta property="og:title" content="Super Tic-Tac-Toe: Play Ultimate Tic-Tac-Toe Online vs AI or Friends" />
+    <meta
+      property="og:description"
+      content="Play ultimate tic-tac-toe free in your browser. Challenge a Monte Carlo tree search AI at three difficulties or play a friend in real time. No sign-up."
+    />
+    <meta property="og:url" content="https://super-tictactoe-nine.vercel.app/" />
+    <meta property="og:image" content="https://super-tictactoe-nine.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Super Tic-Tac-Toe: a neon terminal-style ultimate tic-tac-toe board" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://super-tictactoe-nine.vercel.app/og.png" />
+
+    <!-- Tells search engines this is a free browser game -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "WebApplication"],
+        "name": "Super Tic-Tac-Toe",
+        "alternateName": ["Ultimate Tic-Tac-Toe", "Meta Tic-Tac-Toe"],
+        "url": "https://super-tictactoe-nine.vercel.app/",
+        "description": "Ultimate tic-tac-toe in the browser. Play a Monte Carlo tree search AI at three difficulties or a friend in real time. No sign-up.",
+        "image": "https://super-tictactoe-nine.vercel.app/og.png",
+        "applicationCategory": "GameApplication",
+        "genre": ["Strategy", "Board game", "Puzzle"],
+        "gamePlatform": "Web browser",
+        "operatingSystem": "Any",
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": {
+          "@type": "Person",
+          "name": "Abiy Biru",
+          "url": "https://github.com/Orion777-cmd"
+        }
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,7 +63,7 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

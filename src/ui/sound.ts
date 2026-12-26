@@ -47,7 +47,8 @@ export function useSound(): [boolean, () => void] {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    () => enabled
+    () => enabled,
+    () => false
   );
   const toggle = useCallback(() => {
     enabled = !enabled;
