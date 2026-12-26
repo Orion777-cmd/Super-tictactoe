@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# Live game rooms and invite links are short-lived and private.
+Disallow: /game/
+Disallow: /join-room/
+
+Sitemap: https://super-tictactoe-nine.vercel.app/sitemap.xml

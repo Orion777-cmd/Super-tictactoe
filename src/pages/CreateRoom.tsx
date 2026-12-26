@@ -5,6 +5,7 @@ import Toasts from "../ui/Toasts";
 import { useToasts } from "../ui/useToasts";
 import { createRoom, loadName, saveName } from "../api/server";
 import { Difficulty, Mode } from "../types/protocol";
+import { usePageMeta } from "../ui/usePageMeta";
 import "./session.css";
 
 const DIFFICULTIES: { value: Difficulty; label: string; hint: string }[] = [
@@ -23,6 +24,7 @@ const CreateRoom = () => {
   const [name, setName] = useState(loadName);
   const [loading, setLoading] = useState(false);
   const toasts = useToasts();
+  usePageMeta("/create-room");
 
   const start = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -10,6 +10,7 @@ import {
   parseRoomCode,
   saveName,
 } from "../api/server";
+import { usePageMeta } from "../ui/usePageMeta";
 import "./session.css";
 
 const JoinRoom = () => {
@@ -19,6 +20,7 @@ const JoinRoom = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const toasts = useToasts();
+  usePageMeta("/join-room");
 
   const join = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -9,6 +9,7 @@ import { sfx } from "../ui/sound";
 import { useGameSocket } from "../hooks/useGameSocket";
 import { loadToken, roomExists } from "../api/server";
 import { ChatMessage, Mark, PlayerView, StateMessage } from "../types/protocol";
+import { usePageMeta } from "../ui/usePageMeta";
 import "./game.css";
 
 const SIMS: Record<string, string> = {
@@ -200,6 +201,7 @@ const Game: React.FC = () => {
   const log = useMoveLog(g);
   const secondsLeft = useCountdown(g?.game.deadline ?? null);
   const logEnd = useRef<HTMLDivElement>(null);
+  usePageMeta("/game", "/");
 
   useEffect(() => {
     roomExists(roomId).then(setExists);
