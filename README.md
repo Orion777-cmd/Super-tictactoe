@@ -6,7 +6,7 @@ Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where ever
 
 ![Super Tic-Tac-Toe home page: a terminal-style hero next to a live replay of a bot-vs-bot game](docs/screenshot.png)
 
-> The frontend is live, including the interactive tutorial and the bot-vs-bot replay. The Go game server is being deployed; until then, starting a game requires [running the server locally](#running-locally).
+The frontend is on Vercel and the Go game server runs on [Fly.io](https://fly.io) (`server/fly.toml`).
 
 ## Features
 
@@ -25,7 +25,7 @@ Real-time **ultimate tic-tac-toe**: nine boards inside one big board, where ever
 ```
 ┌──────────────────────┐    HTTP: create / join room     ┌─────────────────────────┐
 │  React + TypeScript  │ ──────────────────────────────▶ │      Go game server     │
-│  (Vite, Vercel)      │                                 │                         │
+│  (Vite, Vercel)      │                                 │        (Fly.io)         │
 │                      │ ◀────── WebSocket ────────────▶ │  rules · rooms · timers │
 │  sends intents:      │   state after every change,     │  MCTS bot · chat        │
 │  move / chat /       │   chat, errors                  │                         │
